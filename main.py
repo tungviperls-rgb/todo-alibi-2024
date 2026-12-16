@@ -1,51 +1,35 @@
 #!/usr/bin/env python3
-"""Write the one-line entry for The 2024 TODO Alibi to entry.txt."""
+"""Entry for The 2024 TODO Alibi (make.fun).
+
+Writes the one-line entry to entry.txt in $MAKEFUN_OUTPUT_DIR,
+falling back to /output, then the script's own directory,
+and prints it to stdout.
+"""
 
 import os
-import stat
 from pathlib import Path
 
 ENTRY = (
-    "I renamed my 2024 TODO to NOTE in 2025 and closed the ticket; "
-    "the bug is still there, just no longer counted."
+    "I deleted my 2024 TODO once; three snapshot tests failed, so I restored it. "
+    "It's load-bearing now, and I don't refactor load-bearing comments."
 )
 
 
-def candidate_dirs():
-    """Yield unique output directories in priority order.
-
-    Priority: $MAKEFUN_OUTPUT_DIR, then /output, then the directory
-    beside this script. Duplicates (for example when the environment
-    variable already points at /output) are skipped so a failed write
-    is never retried against the exact same path.
-    """
-    seen = set()
+def output_dir() -> Path:
     env_dir = os.environ.get("MAKEFUN_OUTPUT_DIR")
-    candidates = []
     if env_dir:
-        candidates.append(Path(env_dir))
-    candidates.append(Path("/output"))
-    candidates.append(Path(__file__).resolve().parent)
-    for directory in candidates:
-        key = str(directory)
-        if key not in seen:
-            seen.add(key)
-            yield directory
+        return Path(env_dir)
+    fallback = Path("/output")
+    if fallback.is_dir() and os.access(fallback, os.W_OK):
+        return fallback
+    return Path(__file__).resolve().parent
 
 
-def main():
-    last_error = None
-    for directory in candidate_dirs():
-        try:
-            directory.mkdir(parents=True, exist_ok=True)
-            target = directory / "entry.txt"
-            target.write_text(ENTRY + "\n", encoding="utf-8")
-            os.chmod(target, stat.S_IRUSR | stat.S_IWUSR | stat.S_IRGRP | stat.S_IROTH)
-            print(ENTRY)
-            return
-        except OSError as exc:
-            last_error = exc
-    raise SystemExit(f"could not write entry.txt: {last_error}")
+def main() -> None:
+    target = output_dir() / "entry.txt"
+    target.parent.mkdir(parents=True, exist_ok=True)
+    target.write_text(ENTRY + "\n", encoding="utf-8")
+    print(ENTRY)
 
 
 if __name__ == "__main__":
